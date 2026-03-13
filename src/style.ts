@@ -9,6 +9,7 @@ export const styles = css`
     --individual-left-top-color: #964cb5;
     --individual-right-top-color: #b54c9d;
     --individual-right-bottom-color: #5bd0cc;
+    --generation-color: #2e7d32;
     --non-fossil-color: var(--energy-non-fossil-color, #0f9d58);
     --icon-non-fossil-color: var(--non-fossil-color, #0f9d58);
     --icon-solar-color: var(--energy-solar-color, #ff9800);
@@ -371,6 +372,26 @@ export const styles = css`
   circle.solar {
     stroke-width: 4;
     fill: var(--energy-solar-color);
+  }
+  .circle-container.generation-source {
+    height: 130px;
+  }
+  .generation-source .circle {
+    border-color: var(--generation-color);
+  }
+  .generation-source ha-icon:not(.small) {
+    color: var(--icon-generation-color, var(--generation-color));
+  }
+  .generation-source path,
+  .generation-source circle {
+    stroke: var(--generation-color);
+  }
+  circle.generation {
+    stroke-width: 4;
+    fill: var(--generation-color);
+  }
+  span.generation {
+    color: var(--text-generation-color, var(--primary-text-color));
   }
   .battery .circle {
     border-color: var(--circle-battery-color);

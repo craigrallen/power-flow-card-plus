@@ -1,12 +1,14 @@
 import { PowerFlowCardPlus } from "../power-flow-card-plus";
 import { ConfigEntities } from "../power-flow-card-plus-config";
+import { GenerationObject } from "../states/raw/generation/getGenerationObject";
 import { IndividualObject } from "../states/raw/individual/getIndividualObject";
-import { IndividualDeviceType } from "../type";
+import { GenerationDeviceType, IndividualDeviceType } from "../type";
 import { convertColorListToHex } from "../utils/convertColor";
 import { computeColor } from "./colors";
 
 interface AllDynamicStyles {
   individual: IndividualObject[];
+  generation: GenerationObject[];
   entities: ConfigEntities;
   [key: string]: any;
 }
@@ -18,6 +20,7 @@ export const allDynamicStyles = (
     solar,
     entities,
     individual,
+    generation,
     battery,
     homeSources,
     homeLargestSource,
@@ -255,6 +258,27 @@ export const allDynamicStyles = (
       if (!individual[index].has) return;
       getStylesForIndividual(entities!.individual![index], individualIndex);
       individualIndex++;
+    });
+  }
+
+  if (generation?.some((gen) => gen.has)) {
+    generation.forEach((gen, index) => {
+      if (!gen.has) return;
+      const field = entities!.generation![index];
+      if (!field) return;
+
+      let generationColor = field?.color;
+      if (typeof generationColor === "object") generationColor = convertColorListToHex(generationColor);
+      main.style.setProperty("--generation-color", generationColor || "#2e7d32");
+
+      main.style.setProperty(
+        "--icon-generation-color",
+        field?.color_icon !== false ? "var(--generation-color)" : "var(--primary-text-color)"
+      );
+      main.style.setProperty(
+        "--text-generation-color",
+        field?.color_value ? "var(--generation-color)" : "var(--primary-text-color)"
+      );
     });
   }
 };

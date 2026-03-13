@@ -59,13 +59,29 @@ export type IndividualDeviceType = BaseConfigEntity & {
   show_direction?: boolean;
 };
 
-export type EntityType = "battery" | "grid" | "solar" | "individual1" | "individual2" | "home" | "fossil_fuel_percentage";
+export type GenerationDeviceType = BaseConfigEntity & {
+  entity: string;
+  color?: string;
+  color_icon?: boolean;
+  inverted_animation?: boolean;
+  display_zero?: boolean;
+  display_zero_state?: boolean;
+  color_value?: boolean;
+  color_label?: boolean;
+  calculate_flow_rate?: boolean;
+  use_metadata?: boolean;
+  decimals?: number;
+  show_direction?: boolean;
+};
+
+export type EntityType = "battery" | "grid" | "solar" | "individual1" | "individual2" | "home" | "fossil_fuel_percentage" | "generation";
 
 export type TemplatesObj = {
   gridSecondary: string | undefined;
   solarSecondary: string | undefined;
   homeSecondary: string | undefined;
   individual: (string | undefined)[];
+  generation: (string | undefined)[];
   nonFossilFuelSecondary: string | undefined;
 };
 
@@ -96,6 +112,7 @@ export type NewDur = {
   solarToGrid: number;
   solarToHome: number;
   individual: number[];
+  generation: number[];
   nonFossil: number;
 };
 

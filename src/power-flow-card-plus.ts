@@ -7,6 +7,7 @@ import { batteryElement } from "./components/battery";
 import { flowElement } from "./components/flows";
 import { gridElement } from "./components/grid";
 import { homeElement } from "./components/home";
+import { generationElement } from "./components/generationElement";
 import { individualLeftBottomElement } from "./components/individualLeftBottomElement";
 import { individualLeftTopElement } from "./components/individualLeftTopElement";
 import { individualRightBottomElement } from "./components/individualRightBottomElement";
@@ -19,6 +20,7 @@ import { PowerFlowCardPlusConfig } from "./power-flow-card-plus-config";
 import { getBatteryInState, getBatteryOutState, getBatteryStateOfCharge } from "./states/raw/battery";
 import { getGridConsumptionState, getGridProductionState, getGridSecondaryState } from "./states/raw/grid";
 import { getHomeSecondaryState } from "./states/raw/home";
+import { getGenerationObject, GenerationObject } from "./states/raw/generation/getGenerationObject";
 import { getIndividualObject, IndividualObject } from "./states/raw/individual/getIndividualObject";
 import { getNonFossilHas, getNonFossilHasPercentage, getNonFossilSecondaryState } from "./states/raw/nonFossil";
 import { getSolarSecondaryState, getSolarState } from "./states/raw/solar";
@@ -294,6 +296,9 @@ export class PowerFlowCardPlus extends LitElement {
     type IndividualObjects = IndividualObject[] | [];
     const individualObjs: IndividualObjects = entities.individual?.map((individual) => getIndividualObject(this.hass, individual)) || [];
 
+    type GenerationObjects = GenerationObject[] | [];
+    const generationObjs: GenerationObjects = entities.generation?.map((gen) => getGenerationObject(this.hass, gen)) || [];
+
     const nonFossil = {
       entity: entities.fossil_fuel_percentage?.entity,
       name: computeFieldName(this.hass, entities.fossil_fuel_percentage, this.hass.localize("card.label.non_fossil_fuel_percentage")),
@@ -482,6 +487,9 @@ export class PowerFlowCardPlus extends LitElement {
       }
     }
 
+    // Calculate Total Generation
+    const totalGenerationPower = generationObjs?.reduce((a, b) => a + (b.has ? b.state || 0 : 0), 0) || 0;
+
     // Compute durations
     const newDur: NewDur = {
       batteryGrid: computeFlowRate(this._config, grid.state.toBattery ?? battery.state.toGrid ?? 0, totalLines),
@@ -491,6 +499,7 @@ export class PowerFlowCardPlus extends LitElement {
       solarToGrid: computeFlowRate(this._config, solar.state.toGrid ?? 0, totalLines),
       solarToHome: computeFlowRate(this._config, solar.state.toHome ?? 0, totalLines),
       individual: individualObjs?.map((individual) => computeFlowRate(this._config, individual.state ?? 0, totalIndividualConsumption)) || [],
+      generation: generationObjs?.map((gen) => computeFlowRate(this._config, gen.state ?? 0, totalGenerationPower)) || [],
       nonFossil: computeFlowRate(this._config, nonFossil.state.power ?? 0, totalLines),
     };
 
@@ -537,6 +546,17 @@ export class PowerFlowCardPlus extends LitElement {
       });
     };
 
+    const getGenerationDisplayState = (field?: GenerationObject) => {
+      if (!field) return "";
+      if (field?.state === undefined) return "";
+      return displayValue(this.hass, this._config, field?.state, {
+        decimals: field?.decimals,
+        unit: field?.unit,
+        unitWhiteSpace: field?.unit_white_space,
+        watt_threshold: this._config.watt_threshold,
+      });
+    };
+
     const individualKeys = ["left-top", "left-bottom", "right-top", "right-bottom"];
     // Templates
     const templatesObj: TemplatesObj = {
@@ -546,6 +566,7 @@ export class PowerFlowCardPlus extends LitElement {
 
       nonFossilFuelSecondary: this._templateResults.nonFossilFuelSecondary?.result,
       individual: individualObjs?.map((_, index) => this._templateResults[`${individualKeys[index]}Secondary`]?.result) || [],
+      generation: generationObjs?.map((_, index) => this._templateResults[`generation${index}Secondary`]?.result) || [],
     };
 
     // Styles
@@ -560,6 +581,7 @@ export class PowerFlowCardPlus extends LitElement {
       homeLargestSource,
       homeSources,
       individual: individualObjs,
+      generation: generationObjs,
       nonFossil,
       isCardWideEnough,
     });
@@ -582,7 +604,7 @@ export class PowerFlowCardPlus extends LitElement {
           id="power-flow-card-plus"
           style=${this._config.style_card_content ? this._config.style_card_content : ""}
         >
-          ${solar.has || individualObjs?.some((individual) => individual?.has) || nonFossil.hasPercentage
+          ${solar.has || individualObjs?.some((individual) => individual?.has) || nonFossil.hasPercentage || generationObjs?.some((gen) => gen?.has)
             ? html`<div class="row">
                 ${nonFossilElement(this, this._config, {
                   entities,
@@ -597,9 +619,20 @@ export class PowerFlowCardPlus extends LitElement {
                       solar,
                       templatesObj,
                     })
-                  : individualObjs?.some((individual) => individual?.has)
+                  : individualObjs?.some((individual) => individual?.has) || generationObjs?.some((gen) => gen?.has)
                   ? html`<div class="spacer"></div>`
                   : ""}
+                ${generationObjs
+                  ?.filter((gen) => gen?.has)
+                  .map(
+                    (gen, idx) => html`${generationElement(this, this._config, {
+                      generationObj: gen,
+                      displayState: getGenerationDisplayState(gen),
+                      newDur,
+                      templatesObj,
+                      index: entities.generation?.findIndex((e) => e.entity === gen.entity) ?? idx,
+                    })}`
+                  )}
                 ${individualFieldLeftTop
                   ? individualLeftTopElement(this, this._config, {
                       individualObj: individualFieldLeftTop,
@@ -704,16 +737,23 @@ export class PowerFlowCardPlus extends LitElement {
       solarSecondary: entities.solar?.secondary_info?.template,
       homeSecondary: entities.home?.secondary_info?.template,
       individualSecondary: entities.individual?.map((individual) => individual.secondary_info?.template),
+      generationSecondary: entities.generation?.map((gen) => gen.secondary_info?.template),
       nonFossilFuelSecondary: entities.fossil_fuel_percentage?.secondary_info?.template,
     };
 
     for (const [key, value] of Object.entries(templatesObj)) {
       if (value) {
         if (Array.isArray(value)) {
-          const individualKeys = ["left-top", "left-bottom", "right-top", "right-bottom"];
-          value.forEach((template, index) => {
-            if (template) this._tryConnect(template, `${individualKeys[index]}Secondary`);
-          });
+          if (key === "generationSecondary") {
+            value.forEach((template, index) => {
+              if (template) this._tryConnect(template, `generation${index}Secondary`);
+            });
+          } else {
+            const individualKeys = ["left-top", "left-bottom", "right-top", "right-bottom"];
+            value.forEach((template, index) => {
+              if (template) this._tryConnect(template, `${individualKeys[index]}Secondary`);
+            });
+          }
         } else {
           this._tryConnect(value, key);
         }
@@ -763,6 +803,7 @@ export class PowerFlowCardPlus extends LitElement {
       solarSecondary: entities.solar?.secondary_info?.template,
       homeSecondary: entities.home?.secondary_info?.template,
       individualSecondary: entities.individual?.map((individual) => individual.secondary_info?.template),
+      generationSecondary: entities.generation?.map((gen) => gen.secondary_info?.template),
     };
 
     for (const [key, value] of Object.entries(templatesObj)) {

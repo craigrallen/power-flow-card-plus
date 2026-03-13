@@ -1,4 +1,4 @@
-import { BaseConfigEntity, ComboEntity, GridPowerOutage, IndividualDeviceType, SecondaryInfoType, type LovelaceCardConfig } from "./type.js";
+import { BaseConfigEntity, ComboEntity, GenerationDeviceType, GridPowerOutage, IndividualDeviceType, SecondaryInfoType, type LovelaceCardConfig } from "./type.js";
 
 export type DisplayZeroLinesMode = "show" | "grey_out" | "transparency" | "hide" | "custom";
 
@@ -33,6 +33,8 @@ export interface PowerFlowCardPlusConfig extends LovelaceCardConfig, mainConfigO
 }
 
 export type IndividualField = IndividualDeviceType[];
+
+export type GenerationField = GenerationDeviceType[];
 
 interface Battery extends BaseConfigEntity {
   state_of_charge?: string;
@@ -98,6 +100,7 @@ export type ConfigEntities = {
   home?: Home;
   fossil_fuel_percentage?: FossilFuelPercentage;
   individual?: IndividualField;
+  generation?: GenerationField;
 };
 
-export type ConfigEntity = Battery | Grid | Solar | Home | FossilFuelPercentage | IndividualDeviceType;
+export type ConfigEntity = Battery | Grid | Solar | Home | FossilFuelPercentage | IndividualDeviceType | GenerationDeviceType;

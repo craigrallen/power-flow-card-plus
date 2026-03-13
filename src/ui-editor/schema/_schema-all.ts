@@ -51,6 +51,7 @@ export const cardConfigStruct = assign(
       home: optional(any()),
       fossil_fuel_percentage: optional(any()),
       individual: optional(any()),
+      generation: optional(any()),
     }),
     sort_individual_devices: optional(boolean()),
   })
